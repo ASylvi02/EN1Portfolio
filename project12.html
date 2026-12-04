@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Project 12: Fruit Scanner</title>
+    <link rel="stylesheet" href="./project.css">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="header">
+        <nav class="navbar" aria-label="Project navigation">
+            <a href="./index.html" class="back-link">&larr; Back to Portfolio</a>
+        </nav>
+    </header>
+
+    <div class="proj-container" id="main-content" tabindex="-1">
+
+        <h1 class='proj-header'>Project Portfolio</h1>
+
+        <div class="proj-img-container">
+            <img src="./images/fruitscannerimage.jpg" alt="Fruit scanner project build">
+        </div>
+
+        <h2 class='proj-header'>Project 12: Fruit Scanner</h2>
+
+        <div class="proj-desc">
+            <p>Designed and programmed an automated fruit identification device capable of distinguishing between apples, bananas, and oranges. In learning mode, the device collects RGB color sensor readings and associates each sample with a corresponding motor position. During prediction mode, it applies a nearest-neighbor algorithm to compare the color values of an unknown fruit against its training data, identifying the closest match and moving the motor to the associated position.</p>
+        </div>
+
+        <div class="proj-video-container" aria-label="Fruit Scanner project video">
+            <video controls playsinline aria-label="Fruit Scanner project video">
+                <source src="./images/fruitscanner.mp4" type="video/mp4">
+                Your browser does not support HTML video.
+            </video>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Setup: Color Sensor on port F, Force Sensor on port B, and motor on port D.
+# In learning mode, place the motor at the desired fruit position before recording.
+
+from hub import port, button, light_matrix
+import runloop
+import color_sensor
+import force_sensor
+import motor
+
+# Each training example stores red, green, blue, and motor position.
+# Examples stay in memory only while this program is running.
+training_examples = []
+
+
+async def main():
+    # Start in learning mode.
+    learning_mode = True
+
+    # Track button states to detect new presses.
+    right_was_pressed = False
+    force_was_pressed = False
+
+    # Remember the last predicted position to avoid repeatedly commanding
+    # the motor to the same position on every sensor reading.
+    last_predicted_position = None
+
+    # Make the motor's starting position relative position zero.
+    motor.reset_relative_position(port.D, 0)
+
+    # Show the starting mode.
+    await light_matrix.write("LEARN")
+
+    # Keep checking the hub button and sensors.
+    while True:
+        # Check whether the right hub button is pressed.
+        right_is_pressed = button.pressed(button.RIGHT) &gt; 0
+
+        # Switch modes when the right button is newly pressed.
+        if right_is_pressed and not right_was_pressed:
+            learning_mode = not learning_mode
+
+            # Reset this so prediction runs as soon as prediction mode starts.
+            last_predicted_position = None
+
+            # Show the current mode.
+            if learning_mode:
+                await light_matrix.write("LEARN")
+            else:
+                await light_matrix.write("PREDICT")
+
+        # Remember the right-button state for the next loop.
+        right_was_pressed = right_is_pressed
+
+        # Read whether the force sensor is pressed.
+        force_is_pressed = force_sensor.pressed(port.B)
+
+        if learning_mode:
+            # In learning mode, save an example on a new force-sensor press.
+            if force_is_pressed and not force_was_pressed:
+                # Read the red, green, and blue color values.
+                color_reading = color_sensor.rgbi(port.F)
+                red_value = color_reading[0]
+                green_value = color_reading[1]
+                blue_value = color_reading[2]
+
+                # Save the color reading with the motor's current position.
+                recorded_position = motor.relative_position(port.D)
+                training_examples.append(
+                    (red_value, green_value, blue_value, recorded_position)
+                )
+
+                # Print the saved example in the SPIKE App Console.
+                print("Saved RGB:", red_value, green_value, blue_value)
+                print("Saved motor position:", recorded_position)
+
+                # Briefly confirm the example was saved.
+                await light_matrix.write("SAVED")
+                await light_matrix.write("LEARN")
+
+        elif len(training_examples) &gt; 0:
+            # In prediction mode, read the fruit color continuously.
+            color_reading = color_sensor.rgbi(port.F)
+            red_value = color_reading[0]
+            green_value = color_reading[1]
+            blue_value = color_reading[2]
+
+            # Start by treating the first training example as the nearest.
+            closest_example = training_examples[0]
+            closest_difference = (
+                (red_value - closest_example[0]) ** 2
+                + (green_value - closest_example[1]) ** 2
+                + (blue_value - closest_example[2]) ** 2
+            )
+
+            # Find the saved color with the smallest RGB difference.
+            for example in training_examples:
+                difference = (
+                    (red_value - example[0]) ** 2
+                    + (green_value - example[1]) ** 2
+                    + (blue_value - example[2]) ** 2
+                )
+
+                # Keep the nearest saved example.
+                if difference &lt; closest_difference:
+                    closest_example = example
+                    closest_difference = difference
+
+            # Get the motor position saved with the nearest color.
+            target_position = closest_example[3]
+
+            # Move only when the predicted position changes.
+            if target_position != last_predicted_position:
+                print("Moving motor to relative position:", target_position)
+
+                # Rotate the motor to the position associated with this example.
+                await motor.run_to_relative_position(
+                    port.D, target_position, 300
+                )
+
+                # Remember this prediction to prevent repeated move commands.
+                last_predicted_position = target_position
+
+        elif not learning_mode:
+            # Prediction mode has no examples yet, so show a reminder.
+            await light_matrix.write("NO DATA")
+            await light_matrix.write("PREDICT")
+
+        # Remember the force-sensor state for the next loop.
+        force_was_pressed = force_is_pressed
+
+        # Pause briefly so the loop can check the sensors again.
+        await runloop.sleep_ms(50)
+
+
+# Start the program.
+runloop.run(main())
+</code></pre>
+        </div>
+
+    </div>
+
+</body>
+</html>

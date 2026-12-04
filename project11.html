@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Project 11: High or Low</title>
+    <link rel="stylesheet" href="./project.css">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="header">
+        <nav class="navbar" aria-label="Project navigation">
+            <a href="./index.html" class="back-link">&larr; Back to Portfolio</a>
+        </nav>
+    </header>
+
+    <div class="proj-container" id="main-content" tabindex="-1">
+
+        <h1 class='proj-header'>Project Portfolio</h1>
+
+        <div class="proj-img-container">
+            <img src="./images/highorlow.jpg" alt="LEGO mechanism for the High-or-Low project">
+        </div>
+
+        <h2 class='proj-header'>Project 11: High or Low</h2>
+
+        <div class="proj-desc">
+            <p>Designed and programmed a sensor-based classification device that learns to distinguish between high and low measurements. During training mode, the device records distance sensor readings alongside corresponding motor positions. In prediction mode, it uses a nearest-neighbor classification algorithm to compare new measurements against stored examples and move the motor to the corresponding position.</p>
+        </div>
+
+        <div class="proj-video-container" aria-label="High-or-Low project video">
+            <video controls playsinline aria-label="High or Low project video">
+                <source src="./images/highorlowscanner.mp4" type="video/mp4">
+                Your browser does not support HTML video.
+            </video>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Hardware setup:
+# Distance Sensor: port F
+# Force Sensor: port D
+# Motor: port C
+# Use the hub's right button to finish training and begin prediction.
+
+from hub import port, button, light_matrix
+import runloop
+import motor
+import distance_sensor
+import force_sensor
+
+# Set the speed used when moving the motor to a predicted position.
+MOTOR_SPEED = 300
+
+async def main():
+    # Keep each training example as (distance in mm, motor position in degrees).
+    training_examples = []
+
+    # Tell the user that training has started.
+    await light_matrix.write("TRAIN")
+
+    # Collect training examples until the hub's right button is pressed.
+    while button.pressed(button.RIGHT) == 0:
+        # Read the current distance from the object.
+        measured_distance = distance_sensor.distance(port.F)
+
+        # Save one example when the force sensor is pressed and the reading is valid.
+        if force_sensor.pressed(port.D) and measured_distance != -1:
+            motor_position = motor.absolute_position(port.C)
+            training_examples.append((measured_distance, motor_position))
+
+            # Show that an example was recorded.
+            await light_matrix.write("SAVED")
+
+            # Wait for the force sensor to be released so one press records only once.
+            while force_sensor.pressed(port.D):
+                await runloop.sleep_ms(20)
+
+        # Pause briefly before checking the sensors again.
+        await runloop.sleep_ms(20)
+
+    # If no examples were saved, show a message and stop.
+    if len(training_examples) == 0:
+        await light_matrix.write("NO DATA")
+    else:
+        # Announce that the robot is now ready to predict.
+        await light_matrix.write("PREDICT")
+
+        # Read new distances and move the motor to the position of the nearest example.
+        while True:
+            new_distance = distance_sensor.distance(port.F)
+
+            # Ignore invalid distance readings.
+            if new_distance != -1:
+                # Start by treating the first saved example as the closest one.
+                closest_distance = training_examples[0][0]
+                predicted_position = training_examples[0][1]
+                smallest_difference = abs(new_distance - closest_distance)
+
+                # Check whether any other saved example is closer to the new reading.
+                for example in training_examples:
+                    example_distance = example[0]
+                    example_position = example[1]
+                    difference = abs(new_distance - example_distance)
+
+                    if difference &lt; smallest_difference:
+                        smallest_difference = difference
+                        predicted_position = example_position
+
+                # Show the predicted motor position, then move the motor there.
+                await light_matrix.write(str(predicted_position))
+                await motor.run_to_absolute_position(
+                    port.C,
+                    predicted_position,
+                    MOTOR_SPEED
+                )
+
+            # Wait before taking another prediction reading.
+            await runloop.sleep_ms(200)
+
+runloop.run(main())
+</code></pre>
+        </div>
+
+    </div>
+
+</body>
+</html>
