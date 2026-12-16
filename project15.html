@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Project 15: Feed the Shark (Final Project)</title>
+    <link rel="stylesheet" href="./project.css">
+</head>
+<body>
+
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="header">
+        <nav class="navbar" aria-label="Project navigation">
+            <a href="./index.html" class="back-link">&larr; Back to Portfolio</a>
+        </nav>
+    </header>
+
+    <div class="proj-container" id="main-content" tabindex="-1">
+
+        <h1 class='proj-header'>Project Portfolio</h1>
+
+        <div class="proj-img-container">
+            <img src="./images/FeedTheSharkImage1.png" alt="Yellow shark-themed build viewed from the front">
+        </div>
+
+        <h2 class='proj-header'>Project 15: Feed the Shark (Final Project)</h2>
+
+        <div class="proj-desc">
+            <p>The goal of this final project was to create an engaging, easy-to-use experience for children ages 5–7. My group designed a shark-themed robot that children could feed by guiding magnetic fish on a fishing rod toward the shark. A distance sensor triggered randomized movement patterns, adding variety to the interaction. Through this project, I explored how interactive design, sensor input, and movement can work together to create an engaging experience for young users.</p>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Setup: tail motor on A, jaw motor on B, right drive motor on C,
+# left drive motor on E, and forward-facing Distance Sensor on D.
+from hub import port
+import runloop
+import motor
+import motor_pair
+import distance_sensor
+import random
+
+
+# Detect a wall within 10 inches (about 254 millimeters).
+WALL_DISTANCE_MM = 254
+
+# Back up approximately 5 inches (about 127 millimeters).
+BACKUP_DISTANCE_MM = 127
+
+# Approximate wheel measurements; adjust these for your robot.
+WHEEL_DIAMETER_MM = 56
+WHEEL_TRACK_MM = 120
+
+# Convert the backup distance into wheel rotation degrees.
+BACKUP_WHEEL_DEGREES = int(
+    BACKUP_DISTANCE_MM * 360 / (3.1416 * WHEEL_DIAMETER_MM)
+)
+
+# Set the turn angle and estimate the wheel rotation needed for it.
+TURN_ANGLE_DEGREES = 60
+TURN_WHEEL_DEGREES = int(
+    TURN_ANGLE_DEGREES * WHEEL_TRACK_MM / WHEEL_DIAMETER_MM
+)
+
+# Set drive speeds and sensor-check timing.
+SLOW_SPEED = 250
+FAST_SPEED = 500
+TURN_SPEED = 250
+SENSOR_CHECK_MS = 50
+
+# Set the jaw movement and hold times.
+JAW_TRAVEL_DEGREES = 60
+JAW_SPEED = 300
+JAW_HOLD_TIME_MS = 4000
+
+# Set the tail movement and speed.
+TAIL_TRAVEL_DEGREES = 50
+TAIL_SPEED = 300
+
+# This flag pauses random driving while the shark avoids a wall.
+avoiding_obstacle = False
+
+# Pair the left and right drive motors.
+motor_pair.pair(motor_pair.PAIR_1, port.E, port.C)
+
+
+async def main():
+    # Treat the jaw's current position as closed.
+    motor.reset_relative_position(port.B, 0)
+
+    # Keep choosing random driving movements until the program is stopped.
+    while True:
+        # Choose a new movement only when obstacle avoidance is not active.
+        if not avoiding_obstacle:
+            movement_choice = random.randint(1, 4)
+            drive_speed = random.randint(SLOW_SPEED, FAST_SPEED)
+
+            # Drive straight.
+            if movement_choice == 1:
+                motor_pair.move(
+                    motor_pair.PAIR_1,
+                    0,
+                    velocity=drive_speed
+                )
+
+            # Curve left.
+            elif movement_choice == 2:
+                motor_pair.move(
+                    motor_pair.PAIR_1,
+                    -random.randint(25, 70),
+                    velocity=drive_speed
+                )
+
+            # Curve right.
+            elif movement_choice == 3:
+                motor_pair.move(
+                    motor_pair.PAIR_1,
+                    random.randint(25, 70),
+                    velocity=drive_speed
+                )
+
+            # Turn in place using opposite wheel directions.
+            else:
+                if random.randint(0, 1) == 0:
+                    motor_pair.move_tank(
+                        motor_pair.PAIR_1,
+                        TURN_SPEED,
+                        -TURN_SPEED
+                    )
+                else:
+                    motor_pair.move_tank(
+                        motor_pair.PAIR_1,
+                        -TURN_SPEED,
+                        TURN_SPEED
+                    )
+
+        # Pause so this loop yields while other tasks run.
+        await runloop.sleep_ms(random.randint(300, 1200))
+
+
+async def tail_cycle():
+    # Keep wagging the tail between its two end positions.
+    while True:
+        # Move the tail and hold it at the first stop.
+        await motor.run_for_degrees(
+            port.A,
+            TAIL_TRAVEL_DEGREES,
+            TAIL_SPEED,
+            stop=motor.HOLD
+        )
+
+        # Move the tail to the opposite stop and hold it there.
+        await motor.run_for_degrees(
+            port.A,
+            -TAIL_TRAVEL_DEGREES * 2,
+            TAIL_SPEED,
+            stop=motor.HOLD
+        )
+
+        # Return the tail to its starting position.
+        await motor.run_for_degrees(
+            port.A,
+            TAIL_TRAVEL_DEGREES,
+            TAIL_SPEED,
+            stop=motor.HOLD
+        )
+
+
+async def jaw_cycle():
+    # Repeat the jaw open-and-close cycle.
+    while True:
+        # Negative movement opens the jaw.
+        print("Jaw opening")
+        await motor.run_for_degrees(
+            port.B,
+            -JAW_TRAVEL_DEGREES,
+            JAW_SPEED,
+            stop=motor.HOLD
+        )
+
+        # Hold the jaw open for 4 seconds.
+        await runloop.sleep_ms(JAW_HOLD_TIME_MS)
+
+        # Positive movement closes the jaw back to its starting position.
+        print("Jaw closing")
+        await motor.run_for_degrees(
+            port.B,
+            JAW_TRAVEL_DEGREES,
+            JAW_SPEED,
+            stop=motor.HOLD
+        )
+
+        # Hold the jaw closed for 4 seconds.
+        await runloop.sleep_ms(JAW_HOLD_TIME_MS)
+
+
+async def obstacle_watch():
+    # Keep checking the front sensor while the other tasks run.
+    global avoiding_obstacle
+
+    while True:
+        # Read the sensor; -1 means there is no valid reading.
+        distance = distance_sensor.distance(port.D)
+
+        # Back up and turn if an obstacle is within 10 inches.
+        if distance != -1 and distance &lt;= WALL_DISTANCE_MM:
+            avoiding_obstacle = True
+            print("Wall detected within 10 inches; backing up")
+            motor_pair.stop(motor_pair.PAIR_1)
+
+            # Reverse both wheels for the estimated 5-inch wheel rotation.
+            await motor_pair.move_tank_for_degrees(
+                motor_pair.PAIR_1,
+                BACKUP_WHEEL_DEGREES,
+                -300,
+                -300,
+                stop=motor.BRAKE
+            )
+
+            # Choose a left or right turn.
+            print("Turning away from the wall")
+            if random.randint(0, 1) == 0:
+                # Turn one way: left wheel forward, right wheel backward.
+                await motor_pair.move_tank_for_degrees(
+                    motor_pair.PAIR_1,
+                    TURN_WHEEL_DEGREES,
+                    TURN_SPEED,
+                    -TURN_SPEED,
+                    stop=motor.BRAKE
+                )
+            else:
+                # Turn the other way: left wheel backward, right wheel forward.
+                await motor_pair.move_tank_for_degrees(
+                    motor_pair.PAIR_1,
+                    TURN_WHEEL_DEGREES,
+                    -TURN_SPEED,
+                    TURN_SPEED,
+                    stop=motor.BRAKE
+                )
+
+            # Wait until the sensor no longer detects a nearby wall.
+            while True:
+                distance = distance_sensor.distance(port.D)
+
+                if distance == -1 or distance &gt; WALL_DISTANCE_MM:
+                    break
+
+                await runloop.sleep_ms(SENSOR_CHECK_MS)
+
+            # Allow the random driving task to resume.
+            avoiding_obstacle = False
+
+        # Pause before checking the sensor again.
+        await runloop.sleep_ms(SENSOR_CHECK_MS)
+
+
+# Run driving, tail movement, jaw movement, and obstacle detection together.
+runloop.run(main(), tail_cycle(), jaw_cycle(), obstacle_watch())</code></pre>
+        </div>
+
+        <div class="proj-gallery" aria-label="Feed the Shark project photos">
+            <img src="./images/FeedTheSharkImage2.png" alt="Yellow shark-themed build with its mouth open">
+        </div>
+
+        <div class="proj-video-container" aria-label="Feed the Shark project video">
+            <video controls playsinline aria-label="Feed the Shark project demonstration video">
+                <source src="./images/FeedTheSharkVideo.mp4" type="video/mp4">
+                Your browser does not support HTML video.
+            </video>
+        </div>
+
+    </div>
+
+</body>
+</html>

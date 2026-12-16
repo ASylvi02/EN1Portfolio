@@ -27,7 +27,51 @@
         <h2 class='proj-header'>Project 5: Spirograph Machine</h2>
 
         <div class="proj-desc">
-            <p>In this project, we had to design a Spirograph drawing machine that would create geometric designs using the motors in the kit. I struggled most with creating intricate designs. My first design used two motors, but it kept overlapping and making messy patterns, so I switched to a design with a single motor for the moving arm. The single-motor design, along with the small notepad paper, made it difficult to create complex geometric patterns. If I did this project again, I would explore ways to adjust the design to create more complex patterns.</p>
+            <p>The goal of this project was to design a motorized Spirograph machine capable of producing geometric drawings. After testing a two-motor configuration that produced overlapping, irregular patterns, I revised the mechanism to use a single motor for the moving arm. Although the available paper size and simplified mechanism limited pattern complexity, the project provided practical experience with mechanical iteration, motion control, and selecting a more reliable design from competing prototypes.</p>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Setup:
+# Port B rotates the platform.
+# Port E moves the pen arm.
+from hub import port
+import runloop
+import motor
+
+# Keep the platform rotating continuously.
+PLATFORM_SPEED = 50
+
+# Increase the net inward movement from 1 degree to 2 degrees per loop.
+ARM_SPEED = 100
+INWARD_MOVE_DEGREES = 6
+RETURN_MOVE_DEGREES = 4
+NUMBER_OF_LOOPS = 40
+
+async def main():
+    # Start the platform turning while the arm draws.
+    motor.run(port.B, PLATFORM_SPEED)
+
+    # Move inward, then partway back, repeating the same loop motion.
+    for loop_number in range(NUMBER_OF_LOOPS):
+        await motor.run_for_degrees(
+            port.E,
+            -INWARD_MOVE_DEGREES,
+            ARM_SPEED,
+            stop=motor.BRAKE
+        )
+        await motor.run_for_degrees(
+            port.E,
+            RETURN_MOVE_DEGREES,
+            ARM_SPEED,
+            stop=motor.BRAKE
+        )
+
+    # Stop both motors when the pattern is finished.
+    motor.stop(port.B, stop=motor.BRAKE)
+    motor.stop(port.E, stop=motor.BRAKE)
+
+runloop.run(main())</code></pre>
         </div>
 
         <div class="proj-video-container" aria-label="Spirograph machine demonstration video">

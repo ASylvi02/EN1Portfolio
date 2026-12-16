@@ -25,7 +25,122 @@
         <h2 class='proj-header'>Project 7: Draw a Square</h2>
 
         <div class="proj-desc">
-            <p>For this project, I had to draw a square outside the dotted borders while keeping it inside the solid border.</p>
+            <p>The goal of this project was to program a robot to draw a square outside the dotted boundary while remaining within the solid border. I used the project to translate a geometric requirement into coordinated robot movement and verify the final result against both constraints. This work strengthened my understanding of path planning, motor control, and precision in measurement-based robotic tasks.</p>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Setup: left wheel motor on port A, right wheel motor on port B.
+from hub import port, motion_sensor
+import runloop
+import motor_pair
+
+# Set the same distance for all four straight sections.
+STRAIGHT_DEGREES = 230
+DRIVE_SPEED = 300
+
+# Keep the established turning speeds and turn targets.
+TURN_SPEED = 150
+SLOW_TURN_SPEED = 40
+SLOW_DOWN_AT = 700
+FIRST_TURN_TARGET = 900
+SECOND_TURN_TARGET = 1000
+THIRD_TURN_TARGET = 1010
+
+async def main():
+    # Pair the left and right wheel motors.
+    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)
+
+    # Wait so you can place the robot facing straight along its first side.
+    await runloop.sleep_ms(3000)
+
+    # Record the robot's starting heading as its reference direction.
+    motion_sensor.reset_yaw(0)
+
+    # Let the gyro settle while the robot is still.
+    await runloop.sleep_ms(500)
+
+    # Drive the first side.
+    await motor_pair.move_for_degrees(
+        motor_pair.PAIR_1,
+        -STRAIGHT_DEGREES,
+        0,
+        velocity=DRIVE_SPEED
+    )
+
+    # Reset the gyro and let it settle before the first right turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(500)
+    motor_pair.move_tank(motor_pair.PAIR_1, TURN_SPEED, -TURN_SPEED)
+
+    # Slow down near the first turn target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; SLOW_DOWN_AT:
+        await runloop.sleep_ms(5)
+    motor_pair.move_tank(motor_pair.PAIR_1, SLOW_TURN_SPEED, -SLOW_TURN_SPEED)
+
+    # Stop the first turn at its target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; FIRST_TURN_TARGET:
+        await runloop.sleep_ms(5)
+    motor_pair.stop(motor_pair.PAIR_1)
+
+    # Drive the second side.
+    await motor_pair.move_for_degrees(
+        motor_pair.PAIR_1,
+        -STRAIGHT_DEGREES,
+        0,
+        velocity=DRIVE_SPEED
+    )
+
+    # Reset the gyro and let it settle before the second right turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(500)
+    motor_pair.move_tank(motor_pair.PAIR_1, TURN_SPEED, -TURN_SPEED)
+
+    # Slow down near the second turn target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; SLOW_DOWN_AT:
+        await runloop.sleep_ms(5)
+    motor_pair.move_tank(motor_pair.PAIR_1, SLOW_TURN_SPEED, -SLOW_TURN_SPEED)
+
+    # Stop the second turn at its target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; SECOND_TURN_TARGET:
+        await runloop.sleep_ms(5)
+    motor_pair.stop(motor_pair.PAIR_1)
+
+    # Drive the third side.
+    await motor_pair.move_for_degrees(
+        motor_pair.PAIR_1,
+        -STRAIGHT_DEGREES,
+        0,
+        velocity=DRIVE_SPEED
+    )
+
+    # Reset the gyro and let it settle before the third right turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(500)
+    motor_pair.move_tank(motor_pair.PAIR_1, TURN_SPEED, -TURN_SPEED)
+
+    # Slow down near the third turn target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; SLOW_DOWN_AT:
+        await runloop.sleep_ms(5)
+    motor_pair.move_tank(motor_pair.PAIR_1, SLOW_TURN_SPEED, -SLOW_TURN_SPEED)
+
+    # Stop the third turn at its target.
+    while abs(motion_sensor.tilt_angles()[0]) &lt; THIRD_TURN_TARGET:
+        await runloop.sleep_ms(5)
+    motor_pair.stop(motor_pair.PAIR_1)
+
+    # Drive the fourth side the same distance as the other sides.
+    await motor_pair.move_for_degrees(
+        motor_pair.PAIR_1,
+        -STRAIGHT_DEGREES,
+        0,
+        velocity=DRIVE_SPEED
+    )
+
+    # Unpair the motors when the square is finished.
+    motor_pair.unpair(motor_pair.PAIR_1)
+
+runloop.run(main())</code></pre>
         </div>
 
         <div class="proj-gallery" aria-label="Project photos">

@@ -27,7 +27,123 @@
         <h2 class='proj-header'>Project 6: Simple Car</h2>
 
         <div class="proj-desc">
-            <p>For this project, I built a simple motorized car and explored how basic vehicle design affects motion and stability. The focus was on understanding how the chassis, wheels, and motor work together to move a robot in a controlled way. This project helped me improve my approach to assembling a simple robot and testing how small design changes influence performance.</p>
+            <p>The goal of this project was to build a simple motorized vehicle and evaluate how fundamental design choices affect motion and stability. I assembled a chassis with wheels and a motor, then used testing to assess how the components interacted during operation. The project strengthened my understanding of mechanical layout, motor-driven movement, and the importance of using controlled testing to identify performance improvements.</p>
+        </div>
+
+        <div class="proj-code">
+            <h3>Code:</h3>
+            <pre><code># Setup: left wheel motor on port A and right wheel motor on port B.
+from hub import port, motion_sensor
+import runloop
+import motor
+
+# Set the motor speeds in degrees per second.
+SLOW_SPEED = 200
+FAST_SPEED = 500
+TURN_SPEED = 300
+
+# Set speeds for the small and wide arcs.
+SMALL_ARC_SPEED = 100
+WIDE_LEFT_SPEED = 250
+WIDE_RIGHT_SPEED = 150
+
+# Set movement distances and times.
+TWO_ROTATIONS = 720
+QUARTER_TURN = 900  # The gyro measures angles in tenths of a degree.
+SMALL_ARC_DEGREES = 180
+WIDE_ARC_TIME_MS = 5000
+
+async def main():
+    # Move forward slowly for two rotations.
+    motor.run_for_degrees(port.A, -TWO_ROTATIONS, SLOW_SPEED)
+    await motor.run_for_degrees(port.B, TWO_ROTATIONS, SLOW_SPEED)
+
+    # Move backward slowly for two rotations.
+    motor.run_for_degrees(port.A, TWO_ROTATIONS, SLOW_SPEED)
+    await motor.run_for_degrees(port.B, -TWO_ROTATIONS, SLOW_SPEED)
+
+    # Move forward quickly for two rotations.
+    motor.run_for_degrees(port.A, -TWO_ROTATIONS, FAST_SPEED)
+    await motor.run_for_degrees(port.B, TWO_ROTATIONS, FAST_SPEED)
+
+    # Move backward quickly for two rotations.
+    motor.run_for_degrees(port.A, TWO_ROTATIONS, FAST_SPEED)
+    await motor.run_for_degrees(port.B, -TWO_ROTATIONS, FAST_SPEED)
+
+    # Reset the gyro before the clockwise turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(100)
+
+    # Turn clockwise about 90 degrees.
+    motor.run(port.A, -TURN_SPEED)
+    motor.run(port.B, -TURN_SPEED)
+    while abs(motion_sensor.tilt_angles()[0]) &lt; QUARTER_TURN:
+        await runloop.sleep_ms(10)
+
+    # Stop both motors after turning.
+    motor.stop(port.A)
+    motor.stop(port.B)
+
+    # Reset the gyro before the first counterclockwise turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(100)
+
+    # Turn counterclockwise about 90 degrees.
+    motor.run(port.A, TURN_SPEED)
+    motor.run(port.B, TURN_SPEED)
+    while abs(motion_sensor.tilt_angles()[0]) &lt; QUARTER_TURN:
+        await runloop.sleep_ms(10)
+
+    # Stop both motors after the first counterclockwise turn.
+    motor.stop(port.A)
+    motor.stop(port.B)
+
+    # Reset the gyro before the second counterclockwise turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(100)
+
+    # Turn counterclockwise another 90 degrees.
+    motor.run(port.A, TURN_SPEED)
+    motor.run(port.B, TURN_SPEED)
+    while abs(motion_sensor.tilt_angles()[0]) &lt; QUARTER_TURN:
+        await runloop.sleep_ms(10)
+
+    # Stop both motors after the second counterclockwise turn.
+    motor.stop(port.A)
+    motor.stop(port.B)
+
+    # Reset the gyro before the final clockwise turn.
+    motion_sensor.reset_yaw(0)
+    await runloop.sleep_ms(100)
+
+    # Turn clockwise about 90 degrees.
+    motor.run(port.A, -TURN_SPEED)
+    motor.run(port.B, -TURN_SPEED)
+    while abs(motion_sensor.tilt_angles()[0]) &lt; QUARTER_TURN:
+        await runloop.sleep_ms(10)
+
+    # Stop both motors after turning.
+    motor.stop(port.A)
+    motor.stop(port.B)
+
+    # Make a small forward right arc using only the left wheel.
+    motor.stop(port.B)
+    await motor.run_for_degrees(port.A, -SMALL_ARC_DEGREES, SMALL_ARC_SPEED)
+
+    # Reverse the left wheel by the same amount to return approximately
+    # to the small arc's starting position.
+    await motor.run_for_degrees(port.A, SMALL_ARC_DEGREES, SMALL_ARC_SPEED)
+
+    # Drive forward in a wider right arc using both wheels.
+    motor.run(port.A, -WIDE_LEFT_SPEED)
+    motor.run(port.B, WIDE_RIGHT_SPEED)
+    await runloop.sleep_ms(WIDE_ARC_TIME_MS)
+
+    # Stop both wheels at the end.
+    motor.stop(port.A)
+    motor.stop(port.B)
+
+runloop.run(main())</code></pre>
         </div>
 
         <div class="proj-video-container" aria-label="Simple Car demonstration video">

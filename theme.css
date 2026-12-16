@@ -33,14 +33,14 @@
     --color-border-strong: rgba(200, 160, 220, 0.55); /* focused borders */
 
     /* Depth */
-    --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.42);
-    --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.34);
+    --shadow-panel: 0 20px 48px rgba(0, 0, 0, 0.44);
     --shadow-accent: 12px 12px 0 rgba(200, 160, 220, 0.22);
 
     /* Typography */
     --font-body: "Trebuchet MS", Helvetica, sans-serif;
 
     /* Shape */
-    --radius: 10px;
+    --radius: 12px;
     --container-max: 800px;
 }

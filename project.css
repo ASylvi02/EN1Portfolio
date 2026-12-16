@@ -35,7 +35,7 @@ html {
 }
 
 body {
-    background-color: var(--color-bg-dark);
+    background: radial-gradient(ellipse at top, var(--color-pattern-dark), var(--color-bg-dark) 55rem);
     font-family: var(--font-body);
     line-height: 1.5;
     margin: 0;
@@ -233,9 +233,10 @@ body {
 .proj-desc {
     margin: 28px 0 0;
     padding: 18px 20px;
-    background: rgba(0, 0, 0, 0.24);
+    background: linear-gradient(135deg, var(--color-card-surface), var(--color-pattern-dark));
     border-left: 3px solid var(--color-border-strong);
     border-radius: 0 var(--radius) var(--radius) 0;
+    box-shadow: var(--shadow-card);
 }
 
 .proj-desc p {
@@ -329,12 +330,26 @@ body {
     color: var(--color-text-on-dark);
 }
 
-.proj-resource-card h3,
-.proj-media-placeholder p {
+.proj-resource-card h3 {
     margin: 0;
     font-size: 1.05rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+}
+
+.proj-media-placeholder p {
+    position: relative;
+    z-index: 1;
+    max-width: 90%;
+    margin: 0;
+    padding: 0.7rem 1.1rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: var(--color-pattern-dark);
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.35;
 }
 
 .proj-resource-card p,
@@ -394,11 +409,25 @@ body {
 }
 
 .proj-media-placeholder {
+    position: relative;
+    min-height: 180px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 82% 18%, var(--color-card-hover), transparent 38%),
+        linear-gradient(135deg, var(--color-card-surface), var(--color-pattern-dark));
+}
+
+.proj-media-placeholder::before {
+    content: "";
     position: absolute;
-    inset: 0;
-    min-height: auto;
-    margin: 0;
-    background: linear-gradient(135deg, rgba(80, 75, 94, 0.8), rgba(32, 28, 38, 0.9));
+    top: -5rem;
+    right: -3rem;
+    width: 15rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 50%;
+    box-shadow: 0 0 0 18px var(--color-border);
+    pointer-events: none;
 }
 
 /* ***************************** */
